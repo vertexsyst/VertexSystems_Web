@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vertex Systems | Speeches &amp; Avatars</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #111827;
+      --border: #1f2937;
+      --accent: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13203c 0%, var(--bg) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      padding: 2.5rem 1.5rem;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+    .container { width: 100%; max-width: 960px; }
+    .top-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 2.5rem;
+    }
+    .back-link {
+      color: var(--accent);
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 0.95rem;
+    }
+    .back-link:hover { text-decoration: underline; }
+    h1 { font-size: 2rem; margin-bottom: 0.5rem; }
+    .subtitle { color: var(--text-muted); margin-bottom: 2rem; }
+    .media-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(340px, 1fr));
+      gap: 1.75rem;
+    }
+    .media-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 1.5rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+    .badge {
+      font-size: 0.75rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    video {
+      width: 100%;
+      border-radius: 10px;
+      background: #000;
+      border: 1px solid var(--border);
+    }
+    .media-card h2 { font-size: 1.2rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="top-bar">
+      <a href="/" class="back-link">&larr; Back to Hub</a>
+      <a href="/credentials" class="back-link">Switch to Credentials &rarr;</a>
+    </div>
+    <h1>Speeches &amp; Avatars</h1>
+    <p class="subtitle">Executive briefings, security architecture walkthroughs, and digital avatar presentations.</p>
+
+    <div class="media-grid">
+      {% for video in videos %}
+      <div class="media-card">
+        <div class="badge">Briefing {{ "%02d"|format(loop.index) }}</div>
+        <h2>{{ video.rsplit('.', 1)[0].replace('_', ' ') }}</h2>
+        <video controls preload="metadata">
+          <source src="{{ url_for('serve_media_file', filename=video) }}" type="video/mp4" />
+          Your browser does not support HTML5 video.
+        </video>
+      </div>
+      {% else %}
+      <div class="media-card">
+        <div class="badge">Media Ready</div>
+        <h2>No briefings uploaded yet</h2>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</body>
+</html>

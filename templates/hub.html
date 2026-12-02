@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vertex Systems | Choose Your Path</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: #111827;
+      --card-hover: #1e293b;
+      --border: #1f2937;
+      --accent: #38bdf8;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: radial-gradient(circle at top, #13203c 0%, var(--bg) 70%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      align-items: center;
+      padding: 2.5rem 1.5rem;
+    }
+    header {
+      text-align: center;
+      max-width: 640px;
+      margin-top: 2rem;
+    }
+    .brand {
+      font-size: 0.85rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+    h1 {
+      font-size: clamp(1.75rem, 3.5vw, 2.5rem);
+      font-weight: 700;
+      margin-bottom: 0.75rem;
+    }
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 1.05rem;
+      line-height: 1.5;
+    }
+    .hub-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 1.75rem;
+      width: 100%;
+      max-width: 820px;
+      margin: 3rem 0;
+    }
+    .path-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 2.25rem 2rem;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .path-card:hover {
+      transform: translateY(-4px);
+      background: var(--card-hover);
+      border-color: var(--accent);
+    }
+    .path-tag {
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      margin-bottom: 0.75rem;
+      font-weight: 600;
+    }
+    .path-card h2 {
+      font-size: 1.45rem;
+      margin-bottom: 0.75rem;
+    }
+    .path-card p {
+      color: var(--text-muted);
+      font-size: 0.96rem;
+      line-height: 1.55;
+      margin-bottom: 1.75rem;
+    }
+    .path-cta {
+      font-weight: 600;
+      color: var(--accent);
+      font-size: 0.95rem;
+    }
+    footer {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">Vertex Systems</div>
+    <h1>How would you like to explore?</h1>
+    <p class="subtitle">Select a focused workspace below to view executive briefings or verify technical credentials.</p>
+  </header>
+
+  <main class="hub-grid">
+    <a href="/media" class="path-card">
+      <div>
+        <div class="path-tag">Path 01</div>
+        <h2>Speeches &amp; Avatars</h2>
+        <p>Watch technical briefings, architectural walkthroughs, and interactive digital avatar presentations.</p>
+      </div>
+      <div class="path-cta">Enter Media Briefing Room &rarr;</div>
+    </a>
+
+    <a href="/credentials" class="path-card">
+      <div>
+        <div class="path-tag">Path 02</div>
+        <h2>Credentials &amp; Trust Vault</h2>
+        <p>Inspect verified academic degrees, cybersecurity certifications, and the Security Trust Vault matrix.</p>
+      </div>
+      <div class="path-cta">Inspect Verified Credentials &rarr;</div>
+    </a>
+  </main>
+
+  <footer>
+    Vertex Systems &bull; Enterprise IT Architecture &amp; Security Operations
+  </footer>
+</body>
+</html>

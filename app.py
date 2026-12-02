@@ -451,12 +451,95 @@ def serve_architecture_image():
     target_dir = os.path.join(app.root_path, 'static', 'images')
     return send_from_directory(target_dir, 'Vertex_Master_System_Architecture.png')
 
-@app.route('/')
+
+
+
+
+
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+MEDIA_DIR = os.path.join(BASE_DIR, "Media")
+CRED_DIR = os.path.join(BASE_DIR, "Credentials")
+
+
+@app.route("/")
 def serve_index():
-    """Serves index.html if authenticated via MSAL, otherwise forces login."""
-    if not session.get("user"):
-        return redirect(url_for("login"))
-    return app.send_static_file('index.html')
+    return render_template("hub.html")
+
+
+@app.route("/media")
+def media():
+    videos = sorted([
+        f for f in os.listdir(MEDIA_DIR)
+        if f.lower().endswith((".mp4", ".webm", ".mov"))
+    ]) if os.path.exists(MEDIA_DIR) else []
+    return render_template("media.html", videos=videos)
+
+@app.route("/media-files/<path:filename>")
+def serve_media_file(filename):
+    return send_from_directory(MEDIA_DIR, filename)
+
+
+@app.route("/api/media")
+def list_media():
+    media_dir = os.path.join(app.root_path, "Media")
+    if not os.path.isdir(media_dir):
+        return jsonify([])
+    items = []
+    for fname in sorted(os.listdir(media_dir)):
+        if fname.lower().endswith((".mp4", ".webm")):
+            title = os.path.splitext(fname)[0].replace("_", " ")
+            items.append({"filename": fname, "title": title, "url": f"/media/{fname}"})
+    return jsonify(items)
+
+@app.route("/media/<path:filename>")
+def serve_media(filename):
+    media_dir = os.path.join(app.root_path, "Media")
+    return send_from_directory(media_dir, filename)
+
+
+@app.route("/credentials")
+def credentials():
+    items = []
+    if os.path.exists(CRED_DIR):
+        for f in sorted(os.listdir(CRED_DIR)):
+            if f.lower().endswith((".png", ".jpg", ".jpeg", ".webp")):
+                clean_title = (
+                    os.path.splitext(f)[0]
+                    .replace("Prof-Cert_", "")
+                    .replace("Cert_", "")
+                    .replace("Badge_", "")
+                    .replace("PolyGraduateDip_", "Postgraduate Diploma: ")
+                    .replace("Diploma_", "Diploma: ")
+                    .replace("BSc_", "B.Sc. ")
+                    .replace("_", " ")
+                )
+                items.append({"filename": f, "title": clean_title})
+    return render_template("credentials.html", items=items)
+
+@app.route("/credential-files/<path:filename>")
+def serve_credential_file(filename):
+    return send_from_directory(CRED_DIR, filename)
+
+
+@app.route('/api/credentials', methods=['GET'])
+def list_credentials():
+    creds_dir = os.path.join(app.root_path, 'Credentials')
+    if not os.path.isdir(creds_dir):
+        return jsonify([]), 200
+    files = sorted([f for f in os.listdir(creds_dir) if f.lower().endswith('.png')], key=str.lower)
+    return jsonify(files), 200
+
+
+
+
+
+
+
+
+
+
+
 
 @app.route('/dashboard')
 @app.route('/Dashboard.html')
@@ -593,6 +676,9 @@ def dispatch_webhook():
             "status": "error",
             "message": f"Failed to reach target endpoint: {str(e)}"
         }), 502
+
+
+
 
 # --- Pipeline B: Local Mock Receiver (Testing endpoint) ---
 @app.route('/api/integrations/mock-receiver', methods=['POST'])
@@ -1312,14 +1398,6 @@ def get_executive_vault_resources():
 
 
 
-@app.route('/api/credentials', methods=['GET'])
-def list_credentials():
-    creds_dir = os.path.join(app.root_path, 'Credentials')
-    if not os.path.isdir(creds_dir):
-        return jsonify([]), 200
-    files = sorted([f for f in os.listdir(creds_dir) if f.lower().endswith('.png')], key=str.lower)
-    return jsonify(files), 200
-
 # ==========================================
 # 8. RUNTIME SERVER DRIVER & ROUTE AUDIT
 # ==========================================
@@ -1331,4 +1409,6 @@ if __name__ == '__main__':
     from waitress import serve
     print("🚀 Starting Vertex SecOps Production Server on http://localhost:5000...")
     serve(app, host='127.0.0.1', port=5000, threads=12)
+
+
 
