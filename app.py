@@ -1,4 +1,4 @@
-import secrets
+
 """
 =============================================================================
 Project: Vertex Systems Web Backend
@@ -26,6 +26,7 @@ import msal
 import string
 import smtplib
 import psutil
+import secrets
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from datetime import datetime, timedelta
@@ -539,7 +540,23 @@ def list_credentials():
 
 
 
+@app.route('/api/system/build-status', methods=['GET'])
+def get_build_status():
+    """Returns active host node, last code update timestamp, and today freshness flag."""
+    import os
+    import socket
+    from datetime import datetime
 
+    mtime = os.path.getmtime(__file__)
+    dt = datetime.fromtimestamp(mtime)
+    today_str = datetime.now().strftime('%Y-%m-%d')
+    update_date_str = dt.strftime('%Y-%m-%d')
+    return jsonify({
+        "hostname": socket.gethostname(),
+        "last_updated": dt.strftime('%Y-%m-%d %H:%M'),
+        "is_today": (update_date_str == today_str),
+        "status_label": "UPDATED TODAY" if update_date_str == today_str else "PRIOR BUILD"
+    })
 
 @app.route('/dashboard')
 @app.route('/Dashboard.html')
@@ -1256,6 +1273,8 @@ def dispatch_sow_email():
                 .container {{ background: #020617; border: 1px solid #334155; padding: 25px; border-radius: 6px; }}
                 .header {{ color: #38bdf8; border-bottom: 1px solid #1e293b; padding-bottom: 10px; margin-bottom: 15px; }}
                 .highlight {{ color: #10b981; font-weight: bold; }}
+
+                
             </style>
         </head>
         <body>
