@@ -1,0 +1,89 @@
+﻿<#
+.SYNOPSIS
+    Timestamped ZIP backup engine with dual-drive mirroring for Vertex Systems / DATADIUM Inc.
+.EXAMPLE
+    .\Invoke-VertexBackup.ps1 -Tier "1_Daily"
+.EXAMPLE
+    .\Invoke-VertexBackup.ps1 -Tier "2_Weekly"
+#>
+[CmdletBinding()]
+param(
+    [Parameter(Mandatory = $true)]
+    [ValidateSet("1_Daily", "2_Weekly", "3_Monthly", "4_CompleteWorkingProduct", "5_ReleasedVersions")]
+    [string]$Tier,
+
+    [string]$Source = "V:\Development\VertexSystems_Web",
+
+    [string]$PrimaryDestination = "V:\Development\Backups\ZIP Folders\ZIP Backup Folders_DO NOT ERASE\Third_BackupFoldersFrom20261118",
+
+    [string]$MirrorDestination = "D:\_VERTEX BACKUP\ZIP Folders\ZIP Backup Folders_DO NOT ERASE\Third_BackupFoldersFrom20261118",
+
+    [string]$ProjectName = "VertexSystems_Web",
+
+    [switch]$WhatIfRun
+)
+
+$ErrorActionPreference = "Stop"
+
+if (-not (Test-Path -LiteralPath $Source)) {
+    throw "Source path not found: $Source"
+}
+
+$timestamp  = Get-Date -Format "yyyyMMdd_HHmm"
+$tierDir    = Join-Path -Path $PrimaryDestination -ChildPath $Tier
+$logDir     = Join-Path -Path $PrimaryDestination -ChildPath "_Logs"
+$zipName    = "${ProjectName}_$timestamp.zip"
+$zipOutPath = Join-Path -Path $tierDir -ChildPath $zipName
+$stageDir   = Join-Path -Path $env:TEMP -ChildPath "VertexStage_${Tier}_$timestamp"
+
+if ($WhatIfRun) {
+    Write-Host "[DRY RUN] Would create $zipOutPath and mirror to $MirrorDestination\$Tier" -ForegroundColor Yellow
+    return
+}
+
+New-Item -ItemType Directory -Path $tierDir  -Force | Out-Null
+New-Item -ItemType Directory -Path $logDir   -Force | Out-Null
+New-Item -ItemType Directory -Path $stageDir -Force | Out-Null
+$logFile = Join-Path -Path $logDir -ChildPath "${Tier}_${ProjectName}_$timestamp.log"
+
+$excludeDirs  = @(".venv", "__pycache__", ".git", "node_modules", "Backups", "Third_BackupFoldersFrom20261118")
+$excludeFiles = @("*.tmp", "*.log", "Thumbs.db")
+
+$roboArgs = @(
+    "`"$Source`"",
+    "`"$stageDir`"",
+    "/E", "/R:2", "/W:2", "/MT:8",
+    "/NP", "/NDL",
+    "/XD"
+) + $excludeDirs + @("/XF") + $excludeFiles + @("/LOG+:`"$logFile`"")
+
+Write-Host "[BACKUP] Staging $Tier -> $zipName" -ForegroundColor Cyan
+$proc = Start-Process -FilePath "robocopy.exe" -ArgumentList $roboArgs -Wait -NoNewWindow -PassThru
+if ($proc.ExitCode -ge 8) {
+    Remove-Item -LiteralPath $stageDir -Recurse -Force -ErrorAction SilentlyContinue
+    throw "Robocopy staging failed (ExitCode: $($proc.ExitCode)). Check log: $logFile"
+}
+
+if (Test-Path -LiteralPath $zipOutPath) {
+    Remove-Item -LiteralPath $zipOutPath -Force
+}
+
+Compress-Archive -Path "$stageDir\*" -DestinationPath $zipOutPath -CompressionLevel Optimal
+Remove-Item -LiteralPath $stageDir -Recurse -Force
+
+$sizeMB = [math]::Round((Get-Item -LiteralPath $zipOutPath).Length / 1MB, 2)
+Write-Host "[PRIMARY] $Tier archive created: $zipOutPath ($sizeMB MB)" -ForegroundColor Green
+
+# Mirror archive to secondary physical drive (D:\_VERTEX BACKUP\...) if available
+if (-not [string]::IsNullOrWhiteSpace($MirrorDestination)) {
+    $mirrorDrive = Split-Path -Path $MirrorDestination -Qualifier
+    if (Test-Path -LiteralPath $mirrorDrive) {
+        $mirrorTierDir = Join-Path -Path $MirrorDestination -ChildPath $Tier
+        New-Item -ItemType Directory -Path $mirrorTierDir -Force | Out-Null
+        $mirrorZipPath = Join-Path -Path $mirrorTierDir -ChildPath $zipName
+        Copy-Item -LiteralPath $zipOutPath -Destination $mirrorZipPath -Force
+        Write-Host "[MIRROR]  $Tier archive replicated: $mirrorZipPath" -ForegroundColor Cyan
+    } else {
+        Write-Warning "Mirror drive $mirrorDrive not mounted; primary backup on V:\ succeeded."
+    }
+}
