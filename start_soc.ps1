@@ -1,5 +1,5 @@
-$ErrorActionPreference = "Stop"
-Set-Location "V:\Development\VertexSystems_Web"
+﻿$ErrorActionPreference = "Stop"
+Set-Location "$PSScriptRoot"
 
 if (-not (Test-Path ".env")) {
     Write-Warning ".env file is missing! Entra ID and SQL credentials may fail to load."
