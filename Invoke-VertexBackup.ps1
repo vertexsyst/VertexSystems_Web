@@ -1,10 +1,11 @@
 ﻿<#
 .SYNOPSIS
-    Timestamped ZIP backup engine with dual-drive mirroring for Vertex Systems / DATADIUM Inc.
+    Timestamped ZIP + SQL Server Express (.bak) backup engine with dual-drive mirroring
+    and tier-aware retention pruning for Vertex Systems / DATADIUM Inc.
 .EXAMPLE
     .\Invoke-VertexBackup.ps1 -Tier "1_Daily"
 .EXAMPLE
-    .\Invoke-VertexBackup.ps1 -Tier "2_Weekly"
+    .\Invoke-VertexBackup.ps1 -Tier "2_Weekly" -SqlDatabase "VertexSecOps"
 #>
 [CmdletBinding()]
 param(
@@ -20,6 +21,10 @@ param(
 
     [string]$ProjectName = "VertexSystems_Web",
 
+    [string]$SqlInstance = "localhost\SQLEXPRESS",
+
+    [string]$SqlDatabase = "VertexSecOps",
+
     [switch]$WhatIfRun
 )
 
@@ -29,6 +34,15 @@ if (-not (Test-Path -LiteralPath $Source)) {
     throw "Source path not found: $Source"
 }
 
+$retentionMap = @{
+    "1_Daily"                  = 14
+    "2_Weekly"                 = 8
+    "3_Monthly"                = 12
+    "4_CompleteWorkingProduct" = 0
+    "5_ReleasedVersions"       = 0
+}
+$keepCount = $retentionMap[$Tier]
+
 $timestamp  = Get-Date -Format "yyyyMMdd_HHmm"
 $tierDir    = Join-Path -Path $PrimaryDestination -ChildPath $Tier
 $logDir     = Join-Path -Path $PrimaryDestination -ChildPath "_Logs"
@@ -37,7 +51,8 @@ $zipOutPath = Join-Path -Path $tierDir -ChildPath $zipName
 $stageDir   = Join-Path -Path $env:TEMP -ChildPath "VertexStage_${Tier}_$timestamp"
 
 if ($WhatIfRun) {
-    Write-Host "[DRY RUN] Would create $zipOutPath and mirror to $MirrorDestination\$Tier" -ForegroundColor Yellow
+    $retLabel = if ($keepCount -gt 0) { "keep newest $keepCount" } else { "unlimited" }
+    Write-Host "[DRY RUN] Would create $zipOutPath (with $SqlDatabase.bak), mirror to $MirrorDestination\$Tier, retention: $retLabel" -ForegroundColor Yellow
     return
 }
 
@@ -64,6 +79,26 @@ if ($proc.ExitCode -ge 8) {
     throw "Robocopy staging failed (ExitCode: $($proc.ExitCode)). Check log: $logFile"
 }
 
+# Export live SQL Server Express database snapshot into staging directory
+if (-not [string]::IsNullOrWhiteSpace($SqlDatabase)) {
+    $sqlStageDir = Join-Path -Path $stageDir -ChildPath "_SQL_Backup"
+    New-Item -ItemType Directory -Path $sqlStageDir -Force | Out-Null
+    $bakPath = Join-Path -Path $sqlStageDir -ChildPath "${SqlDatabase}_$timestamp.bak"
+    $sqlQuery = "BACKUP DATABASE [$SqlDatabase] TO DISK = N'$bakPath' WITH INIT, NAME = N'$SqlDatabase-$Tier-$timestamp';"
+
+    try {
+        & sqlcmd.exe -S $SqlInstance -E -C -b -Q $sqlQuery | Out-Null
+        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $bakPath)) {
+            $bakMB = [math]::Round((Get-Item -LiteralPath $bakPath).Length / 1MB, 2)
+            Write-Host "[SQL]     Database [$SqlDatabase] snapshot captured ($bakMB MB)" -ForegroundColor Green
+        } else {
+            Write-Warning "SQL backup command exited with code $LASTEXITCODE; continuing file archive."
+        }
+    } catch {
+        Write-Warning "SQL backup skipped ($($_.Exception.Message)); continuing file archive."
+    }
+}
+
 if (Test-Path -LiteralPath $zipOutPath) {
     Remove-Item -LiteralPath $zipOutPath -Force
 }
@@ -75,6 +110,7 @@ $sizeMB = [math]::Round((Get-Item -LiteralPath $zipOutPath).Length / 1MB, 2)
 Write-Host "[PRIMARY] $Tier archive created: $zipOutPath ($sizeMB MB)" -ForegroundColor Green
 
 # Mirror archive to secondary physical drive (D:\_VERTEX BACKUP\...) if available
+$mirrorTierDir = $null
 if (-not [string]::IsNullOrWhiteSpace($MirrorDestination)) {
     $mirrorDrive = Split-Path -Path $MirrorDestination -Qualifier
     if (Test-Path -LiteralPath $mirrorDrive) {
@@ -85,5 +121,21 @@ if (-not [string]::IsNullOrWhiteSpace($MirrorDestination)) {
         Write-Host "[MIRROR]  $Tier archive replicated: $mirrorZipPath" -ForegroundColor Cyan
     } else {
         Write-Warning "Mirror drive $mirrorDrive not mounted; primary backup on V:\ succeeded."
+    }
+}
+
+# Enforce tier-aware retention pruning across Primary and Mirror folders
+if ($keepCount -gt 0) {
+    foreach ($targetFolder in @($tierDir, $mirrorTierDir)) {
+        if ($targetFolder -and (Test-Path -LiteralPath $targetFolder)) {
+            $oldArchives = Get-ChildItem -LiteralPath $targetFolder -Filter "${ProjectName}_*.zip" -File |
+                Sort-Object LastWriteTime -Descending |
+                Select-Object -Skip $keepCount
+
+            foreach ($old in $oldArchives) {
+                Remove-Item -LiteralPath $old.FullName -Force
+                Write-Host "[PRUNE]   Removed expired archive: $($old.Name)" -ForegroundColor DarkGray
+            }
+        }
     }
 }
