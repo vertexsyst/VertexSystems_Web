@@ -542,20 +542,73 @@ def list_credentials():
 
 @app.route('/api/system/build-status', methods=['GET'])
 def get_build_status():
-    """Returns active host node, last code update timestamp, and today freshness flag."""
+    """Returns active host node, code freshness, and schedule-aware RPO backup status."""
     import os
+    import glob
     import socket
-    from datetime import datetime
+    from datetime import datetime, timedelta
 
+    now = datetime.now()
     mtime = os.path.getmtime(__file__)
     dt = datetime.fromtimestamp(mtime)
-    today_str = datetime.now().strftime('%Y-%m-%d')
+    today_str = now.strftime('%Y-%m-%d')
     update_date_str = dt.strftime('%Y-%m-%d')
+
+    # Resolve primary backup root (V:\) with fallback to mirror drive (D:\)
+    candidate_roots = [
+        r"V:\Development\Backups\ZIP Folders\ZIP Backup Folders_DO NOT ERASE\Third_BackupFoldersFrom20261118",
+        r"D:\_VERTEX BACKUP\ZIP Folders\ZIP Backup Folders_DO NOT ERASE\Third_BackupFoldersFrom20261118",
+    ]
+    backup_root = next((p for p in candidate_roots if os.path.isdir(p)), None)
+
+    # Calculate schedule-aware RPO thresholds (Daily = yesterday+, Weekly = last Friday+, Monthly = last EOM+)
+    yesterday_start = (now - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+    days_since_friday = (now.weekday() - 4) % 7
+    last_friday_start = (now - timedelta(days=days_since_friday)).replace(hour=0, minute=0, second=0, microsecond=0)
+    first_of_this_month = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+    last_eom_start = (first_of_this_month - timedelta(days=1)).replace(hour=0, minute=0, second=0, microsecond=0)
+
+    def inspect_tier(folder_name, threshold_dt, pending_label):
+        if not backup_root:
+            return {
+                "is_ok": False,
+                "status": "OFFLINE / STANDALONE",
+                "timestamp": "--",
+                "filename": "No local backup volume",
+                "payload": "--",
+            }
+        tier_dir = os.path.join(backup_root, folder_name)
+        zips = glob.glob(os.path.join(tier_dir, "*.zip"))
+        if not zips:
+            return {
+                "is_ok": False,
+                "status": pending_label,
+                "timestamp": "--",
+                "filename": "None found",
+                "payload": "0 MB",
+            }
+        latest_zip = max(zips, key=os.path.getmtime)
+        zip_dt = datetime.fromtimestamp(os.path.getmtime(latest_zip))
+        size_mb = round(os.path.getsize(latest_zip) / (1024 * 1024), 2)
+        is_ok = zip_dt >= threshold_dt
+        return {
+            "is_ok": is_ok,
+            "status": "INTACT / VERIFIED" if is_ok else pending_label,
+            "timestamp": zip_dt.strftime('%Y-%m-%d %H:%M'),
+            "filename": os.path.basename(latest_zip),
+            "payload": f"{size_mb:.2f} MB",
+        }
+
     return jsonify({
         "hostname": socket.gethostname(),
         "last_updated": dt.strftime('%Y-%m-%d %H:%M'),
         "is_today": (update_date_str == today_str),
-        "status_label": "UPDATED TODAY" if update_date_str == today_str else "PRIOR BUILD"
+        "status_label": "UPDATED TODAY" if update_date_str == today_str else "PRIOR BUILD",
+        "backups": {
+            "daily": inspect_tier("1_Daily", yesterday_start, "AWAITING SHUTDOWN"),
+            "weekly": inspect_tier("2_Weekly", last_friday_start, "AWAITING FRIDAY"),
+            "monthly": inspect_tier("3_Monthly", last_eom_start, "MONTH-END SCHEDULE"),
+        }
     })
 
 @app.route('/dashboard')

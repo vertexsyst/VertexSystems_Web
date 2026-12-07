@@ -2309,6 +2309,34 @@
                         labelEl.classList.add('status-badge-prior');
                     }
                 }
+
+                if (data.backups) {
+                    const applyBackupRow = (prefix, tier) => {
+                        if (!tier) return;
+                        const bLight = document.getElementById(`${prefix}BackupLight`);
+                        const bStatus = document.getElementById(`${prefix}BackupStatus`);
+                        const bTime = document.getElementById(`${prefix}BackupTime`);
+                        const bFile = document.getElementById(`${prefix}BackupFile`);
+                        const bSize = document.getElementById(`${prefix}BackupSize`);
+
+                        if (bStatus) {
+                            bStatus.textContent = tier.status;
+                            bStatus.style.color = tier.is_ok ? '#22c55e' : '#f59e0b';
+                        }
+                        if (bTime) bTime.textContent = tier.timestamp;
+                        if (bFile) bFile.textContent = tier.filename;
+                        if (bSize) bSize.textContent = tier.payload;
+                        if (bLight) {
+                            bLight.classList.remove('is-today', 'is-prior');
+                            bLight.classList.add(tier.is_ok ? 'is-today' : 'is-prior');
+                        }
+                    };
+
+                    applyBackupRow('daily', data.backups.daily);
+                    applyBackupRow('weekly', data.backups.weekly);
+                    applyBackupRow('monthly', data.backups.monthly);
+                }
+
             } catch (err) {
                 console.warn('Build telemetry unavailable:', err);
             }
