@@ -79,20 +79,24 @@ if ($proc.ExitCode -ge 8) {
     throw "Robocopy staging failed (ExitCode: $($proc.ExitCode)). Check log: $logFile"
 }
 
-# Export live SQL Server Express database snapshot into staging directory
+# Export live SQL Server Express database snapshot via C:\VertexSqlTemp (accessible to MSSQL$SQLEXPRESS)
 if (-not [string]::IsNullOrWhiteSpace($SqlDatabase)) {
-    $sqlStageDir = Join-Path -Path $stageDir -ChildPath "_SQL_Backup"
-    New-Item -ItemType Directory -Path $sqlStageDir -Force | Out-Null
-    $bakPath = Join-Path -Path $sqlStageDir -ChildPath "${SqlDatabase}_$timestamp.bak"
-    $sqlQuery = "BACKUP DATABASE [$SqlDatabase] TO DISK = N'$bakPath' WITH INIT, NAME = N'$SqlDatabase-$Tier-$timestamp';"
+    $sqlTempDir = "C:\VertexSqlTemp"
+    New-Item -ItemType Directory -Path $sqlTempDir -Force | Out-Null
+    $bakFileName = "${SqlDatabase}_$timestamp.bak"
+    $tempBakPath = Join-Path -Path $sqlTempDir -ChildPath $bakFileName
+    $sqlQuery = "BACKUP DATABASE [$SqlDatabase] TO DISK = N'$tempBakPath' WITH INIT, NAME = N'$SqlDatabase-$Tier-$timestamp';"
 
     try {
-        & sqlcmd.exe -S $SqlInstance -E -C -b -Q $sqlQuery | Out-Null
-        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $bakPath)) {
-            $bakMB = [math]::Round((Get-Item -LiteralPath $bakPath).Length / 1MB, 2)
+        $sqlOut = & sqlcmd.exe -S $SqlInstance -E -C -b -Q $sqlQuery 2>&1
+        if ($LASTEXITCODE -eq 0 -and (Test-Path -LiteralPath $tempBakPath)) {
+            $sqlStageDir = Join-Path -Path $stageDir -ChildPath "_SQL_Backup"
+            New-Item -ItemType Directory -Path $sqlStageDir -Force | Out-Null
+            Move-Item -LiteralPath $tempBakPath -Destination (Join-Path -Path $sqlStageDir -ChildPath $bakFileName) -Force
+            $bakMB = [math]::Round((Get-Item -LiteralPath (Join-Path -Path $sqlStageDir -ChildPath $bakFileName)).Length / 1MB, 2)
             Write-Host "[SQL]     Database [$SqlDatabase] snapshot captured ($bakMB MB)" -ForegroundColor Green
         } else {
-            Write-Warning "SQL backup command exited with code $LASTEXITCODE; continuing file archive."
+            Write-Warning "SQL backup failed (code $LASTEXITCODE): $sqlOut"
         }
     } catch {
         Write-Warning "SQL backup skipped ($($_.Exception.Message)); continuing file archive."
@@ -139,3 +143,4 @@ if ($keepCount -gt 0) {
         }
     }
 }
+
