@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vertex Systems | Initialize Engagement Protocol</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #0b0f19;
+            color: #e2e8f0;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            border-bottom: 1px solid #1e293b;
+            background: #0f172a;
+        }
+
+        .brand {
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: #3b82f6;
+            text-decoration: none;
+            font-size: 1.1rem;
+        }
+
+        .back-link {
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .back-link:hover {
+            color: #f8fafc;
+        }
+
+        main {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        .intake-card {
+            width: 100%;
+            max-width: 680px;
+            background: #111827;
+            border: 1px solid #1e293b;
+            border-radius: 10px;
+            padding: 2rem;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+        }
+
+        .intake-header {
+            border-left: 3px solid #3b82f6;
+            padding-left: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .intake-header h1 {
+            font-size: 1.4rem;
+            color: #f8fafc;
+            margin-bottom: 0.35rem;
+        }
+
+        .intake-header p {
+            font-size: 0.9rem;
+            color: #94a3b8;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+        }
+
+        .input-group {
+            margin-bottom: 1rem;
+        }
+
+        label {
+            display: block;
+            font-size: 0.72rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #94a3b8;
+            margin-bottom: 0.4rem;
+        }
+
+        input,
+        textarea,
+        select {
+            width: 100%;
+            padding: 0.7rem 0.85rem;
+            border-radius: 6px;
+            border: 1px solid #334155;
+            background: #0f172a;
+            color: #f8fafc;
+            font-size: 0.92rem;
+        }
+
+        textarea {
+            min-height: 95px;
+            resize: vertical;
+        }
+
+        button {
+            background: #3b82f6;
+            color: #fff;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            font-size: 0.95rem;
+            margin-top: 0.5rem;
+        }
+
+        button:hover {
+            background: #2563eb;
+        }
+
+        #formStatus {
+            margin-top: 1rem;
+            font-size: 0.92rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 600px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <a href="/" class="brand">VERTEX SYSTEMS</a>
+        <a href="/" class="back-link">&larr; Back to Portfolio</a>
+    </header>
+
+    <main>
+        <div class="intake-card">
+            <div class="intake-header">
+                <h1>Initialize Engagement Protocol</h1>
+                <p>Securely transmit your enterprise infrastructure requirements. Response turnaround strictly managed
+                    within 24 business hours.</p>
+            </div>
+
+            <form id="contactForm">
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label for="company_name">Company / Organization Name</label>
+                        <input type="text" id="company_name" name="company_name" placeholder="Acme Corp" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="contact_name">Principal Consultant / Name</label>
+                        <input type="text" id="contact_name" name="contact_name" placeholder="John Doe" required>
+                    </div>
+                </div>
+
+                <div class="grid-2">
+                    <div class="input-group">
+                        <label for="email">Corporate Email Identity</label>
+                        <input type="email" id="email" name="email" placeholder="j.doe@enterprise.com" required>
+                    </div>
+                    <div class="input-group">
+                        <label for="phone">Direct Phone Number</label>
+                        <input type="tel" id="phone" name="phone" placeholder="519-555-0199">
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="message">Scope Matrix Details / Objective</label>
+                    <textarea id="message" name="message" placeholder="Briefly outline your primary objective..."
+                        required></textarea>
+                </div>
+
+                <div class="input-group">
+                    <label for="vtx-client-vector">Infrastructure Vector / Scope of Need</label>
+                    <select name="category" id="vtx-client-vector">
+                        <option value="Hardware / Workstation / Network">Active Directory Architecture &amp; Governance
+                        </option>
+                        <option value="Cybersecurity / Baseline Audit / Backup">Threat Surface Minimization &amp;
+                            Hardening</option>
+                        <option value="Cloud / Email / M365 Setup">Hybrid Infrastructure &amp; Hyper-V Deployment
+                        </option>
+                        <option value="Ongoing Support / Advisory">Full-Scale Corporate Security Audit</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="urgency">Urgency</label>
+                    <select name="urgency" id="urgency">
+                        <option value="Immediate">Immediate (Today)</option>
+                        <option value="Soon (1-2 weeks)" selected>Soon (1-2 weeks)</option>
+                        <option value="Planning Ahead (1-3 months)">Planning Ahead (1-3 months)</option>
+                    </select>
+                </div>
+
+                <button type="submit">Transmit Secure Request</button>
+                <div id="formStatus"></div>
+            </form>
+        </div>
+    </main>
+
+    <script>
+        document.getElementById("contactForm").addEventListener("submit", async function (e) {
+            e.preventDefault();
+            const status = document.getElementById("formStatus");
+            status.style.color = "#94a3b8";
+            status.textContent = "Transmitting securely...";
+
+            const formData = new FormData(e.target);
+            const payload = Object.fromEntries(formData.entries());
+
+            try {
+                const res = await fetch("/api/intake", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (res.ok && data.ticket_code) {
+                    status.style.color = "#22c55e";
+                    status.textContent = `Request logged under reference ${data.ticket_code}. Mo will follow up within 1 business day.`;
+                    e.target.reset();
+                } else {
+                    status.style.color = "#ef4444";
+                    status.textContent = data.error || "Submission failed. Please try again.";
+                }
+            } catch (err) {
+                status.style.color = "#ef4444";
+                status.textContent = "Network error communicating with server.";
+            }
+        });
+    </script>
+</body>
+
+</html>

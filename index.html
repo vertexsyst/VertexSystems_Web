@@ -68,7 +68,7 @@
             </button>
 
             <div class="vault-footer">
-                <p>Don't have an authorization token? <a href="#contact" class="vault-link">Request Engagement
+                <p>Don't have an authorization token? <a href="/intake" class="vault-link">Request Engagement
                         Protocol</a></p>
             </div>
         </div>
@@ -194,7 +194,9 @@
                 <h2
                     style="font-family: monospace; color: #f8fafc; font-size: 2rem; margin-bottom: 10px; text-align: center;">
                     🎓 VERIFIED CREDENTIALS & AUDIT LOGS</h2>
-                <div style="text-align: center; margin-bottom: 30px;"><a href="/credentials.html" style="display: inline-block; padding: 10px 20px; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; border-radius: 6px; font-family: monospace; text-decoration: none; font-weight: bold;">OPEN FULL CREDENTIALS SHOWCASE (&rarr;)</a></div>
+                <div style="text-align: center; margin-bottom: 30px;"><a href="/credentials.html"
+                        style="display: inline-block; padding: 10px 20px; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; border-radius: 6px; font-family: monospace; text-decoration: none; font-weight: bold;">OPEN
+                        FULL CREDENTIALS SHOWCASE (&rarr;)</a></div>
                 <p style="color: #94a3b8; font-family: sans-serif; margin-bottom: 40px; text-align: center;">Hover over
                     any infrastructure milestone vector below to project the official verification transcript in the
                     live viewport.</p>
@@ -519,11 +521,18 @@
                 turnaround strictly managed within 24 business hours.</p>
 
             <div class="contact-container">
-                <form class="secure-form" id="contactForm">
+                <form class="secure-form" id="contactForm" action="/api/intake" method="POST">
                     <div class="form-row">
                         <div class="input-group">
+                            <label>Company / Organization Name</label>
+                            <input type="text" name="company_name" id="vtx-client-company-main" placeholder="Acme Corp"
+                                required>
+                        </div>
+
+                        <div class="input-group">
                             <label>Principal Consultant / Name</label>
-                            <input type="text" name="name" id="vtx-client-name-main" placeholder="John Doe" required>
+                            <input type="text" name="contact_name" id="vtx-client-name-main" placeholder="John Doe"
+                                required>
                         </div>
 
                         <div class="input-group">
@@ -533,28 +542,66 @@
                         </div>
 
                         <div class="input-group">
+                            <label>Direct Phone Number</label>
+                            <input type="tel" name="phone" id="vtx-client-phone-main" placeholder="519-555-0199">
+                        </div>
+
+                        <div class="input-group">
                             <label>SCOPE MATRIX DETAILS / OBJECTIVE</label>
-                            <textarea rows="5" name="details" id="vtx-client-msg-main"
+                            <textarea rows="5" name="message" id="vtx-client-msg-main"
                                 placeholder="Briefly outline your primary objective..."></textarea>
                         </div>
                     </div>
 
                     <div class="input-group">
                         <label>Infrastructure Vector / Scope of Need</label>
-                        <select name="vector" id="vtx-client-vector">
-                            <option value="Active Directory Architecture & Governance">Active Directory Architecture &
-                                Governance</option>
-                            <option value="Threat Surface Minimization & Hardening">Threat Surface Minimization &
-                                Hardening</option>
-                            <option value="Hybrid Infrastructure & Hyper-V Deployment">Hybrid Infrastructure & Hyper-V
-                                Deployment</option>
-                            <option value="Full-Scale Corporate Security Audit">Full-Scale Corporate Security Audit
+                        <select name="category" id="vtx-client-vector">
+                            <option value="Hardware / Workstation / Network">Active Directory Architecture & Governance
                             </option>
+                            <option value="Cybersecurity / Baseline Audit / Backup">Threat Surface Minimization &
+                                Hardening</option>
+                            <option value="Cloud / Email / M365 Setup">Hybrid Infrastructure & Hyper-V Deployment
+                            </option>
+                            <option value="Ongoing Support / Advisory">Full-Scale Corporate Security Audit</option>
+                        </select>
+                    </div>
+
+                    <div class="input-group">
+                        <label>Urgency</label>
+                        <select name="urgency" id="vtx-client-urgency">
+                            <option value="Immediate">Immediate</option>
+                            <option value="Soon (1-2 weeks)" selected>Soon (1-2 weeks)</option>
+                            <option value="Planning (1+ month)">Planning (1+ month)</option>
                         </select>
                     </div>
 
                     <button type="submit" class="submit-btn">Transmit Secure Request</button>
+                    <div id="intakeStatus" style="margin-top: 12px; font-weight: 600;"></div>
                 </form>
+
+                <script>
+                    document.getElementById('contactForm').addEventListener('submit', async function (e) {
+                        e.preventDefault();
+                        const statusBox = document.getElementById('intakeStatus');
+                        const formData = new FormData(this);
+
+                        try {
+                            const res = await fetch('/api/intake', { method: 'POST', body: formData });
+                            const data = await res.json();
+                            if (res.ok && data.status === 'success') {
+                                statusBox.style.color = '#2ecc71';
+                                statusBox.textContent = data.message;
+                                this.reset();
+                            } else {
+                                statusBox.style.color = '#e74c3c';
+                                statusBox.textContent = data.message || 'Error submitting request.';
+                            }
+                        } catch (err) {
+                            statusBox.style.color = '#e74c3c';
+                            statusBox.textContent = 'Connection error: ' + err.message;
+                        }
+                    });
+                </script>
 
                 <br>
                 <hr><br>
@@ -631,56 +678,47 @@
         }
 
         // Send Form Ticket Data to Flask (PORT 5000)
-        function submitSecopsTicket(event) {
+        async function submitSecopsTicket(event) {
             if (event) event.preventDefault();
 
-            const chatConsole = document.getElementById("chat-console");
-            const isChatActive = chatConsole && chatConsole.style.display === "flex";
+            const name = document.getElementById("vtx-client-name").value.trim();
+            const email = document.getElementById("vtx-client-email").value.trim();
+            const message = document.getElementById("vtx-client-msg").value.trim();
 
-            let name, email, msg;
-
-            if (isChatActive) {
-                name = document.getElementById("vtx-client-name")?.value.trim();
-                email = document.getElementById("vtx-client-email")?.value.trim();
-                msg = document.getElementById("vtx-client-msg")?.value.trim();
-            } else {
-                name = document.getElementById("vtx-client-name-main")?.value.trim();
-                email = document.getElementById("vtx-client-email-main")?.value.trim();
-                msg = document.getElementById("vtx-client-msg-main")?.value.trim();
-            }
-
-            if (!name || !email || !msg) {
-                alert("CRITICAL ERROR: Input channels incomplete. All entry lines required.");
+            if (!name || !email || !message) {
+                alert("Please fill in your Name, Email, and Message.");
                 return;
             }
 
-            const payload = { name: name, email: email, message: msg };
+            const payload = {
+                company_name: name + " (SecOps Chat)",
+                contact_name: name,
+                email: email,
+                phone: "",
+                message: message,
+                category: "Ongoing Support / Advisory",
+                urgency: "Immediate"
+            };
 
-            // PING FLASK ON PORT 8000
-            // Replace line 534:
-            fetch('/api/tickets', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(payload)
-            })
-                .then(response => response.json())
-                .then(data => {
-                    alert("Transmission Successful! Ticket Serial: " + data.serial);
-
-                    if (isChatActive) {
-                        document.getElementById("vtx-client-name").value = "";
-                        document.getElementById("vtx-client-email").value = "";
-                        document.getElementById("vtx-client-msg").value = "";
-                    } else {
-                        document.getElementById("vtx-client-name-main").value = "";
-                        document.getElementById("vtx-client-email-main").value = "";
-                        document.getElementById("vtx-client-msg-main").value = "";
-                    }
-                })
-                .catch(error => {
-                    console.error("Pipeline breakdown:", error);
-                    alert("CRITICAL ERROR: Connection to SecOps backend refused.");
+            try {
+                const res = await fetch("/api/intake", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
                 });
+                const data = await res.json();
+
+                if (res.ok && data.ticket_code) {
+                    alert(`Transmission Successful! Ticket Reference: ${data.ticket_code}`);
+                    document.getElementById("vtx-client-name").value = "";
+                    document.getElementById("vtx-client-email").value = "";
+                    document.getElementById("vtx-client-msg").value = "";
+                } else {
+                    alert(data.error || "Submission failed. Please try again.");
+                }
+            } catch (err) {
+                alert("Network error communicating with server.");
+            }
         }
 
         // Fetch Live Database Logs from Flask (PORT 8000)
