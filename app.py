@@ -1250,9 +1250,7 @@ def commit_ticket_blob(ticket_id):
 
 @app.route("/api/intake", methods=["POST"])
 def handle_tier1_intake():
-    data = request.get_json(silent=True) or {}
-
-    data = request.form
+    data = request.get_json(silent=True) or request.form or {}
 
     # Auto-tag priority from urgency
     urgency = data.get("urgency", "Soon (1-2 weeks)")
@@ -1317,6 +1315,32 @@ def handle_tier1_intake():
         )
 
         conn.commit()
+
+        # 4. Fire non-blocking notification (webhook)
+        try:
+            import requests  # move to top of app.py if already imported
+
+            webhook_url = "http://127.0.0.1:5000/api/integrations/mock-receiver"
+            payload = {
+                "event": "new_ticket",
+                "ticket_code": ticket_code,
+                "client_id": client_id,
+                "company_name": data.get("company_name")
+                or data.get("company")
+                or "Unknown Organization",
+                "contact_name": data.get("contact_name")
+                or data.get("name")
+                or "Unknown Contact",
+                "email": data.get("email") or "no-email@provided.local",
+                "urgency": urgency,
+                "priority": priority,
+                "category": data.get("category") or "Ongoing Support / Advisory",
+                "message": data.get("message") or "",
+            }
+            requests.post(webhook_url, json=payload, timeout=3)
+        except Exception as notify_err:
+            app.logger.warning(f"Notification failed for {ticket_code}: {notify_err}")
+
         return (
             jsonify(
                 {
@@ -1385,10 +1409,10 @@ SYSTEM_TOOLS = {
 
 @app.route("/api/launch/<path:cmd>", methods=["POST"])
 @app.route("/api/tools/launch", methods=["POST"])
-def launch_local_tool():
+def launch_local_tool(cmd=None):
     """Launches administrative Windows snap-ins and diagnostic tools locally."""
-    data = request.get_json() or {}
-    tool_key = data.get("tool")
+    data = request.get_json(silent=True) or {}
+    tool_key = data.get("tool") or cmd
 
     if tool_key not in SYSTEM_TOOLS:
         return (
