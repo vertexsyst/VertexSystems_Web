@@ -1338,6 +1338,17 @@ def handle_tier1_intake():
                 "message": data.get("message") or "",
             }
             requests.post(webhook_url, json=payload, timeout=3)
+            send_ticket_notification_email(
+                ticket_code=ticket_code,
+                company_name=payload["company_name"],
+                contact_name=payload["contact_name"],
+                client_email=payload["email"],
+                urgency=urgency,
+                priority=priority,
+                category=payload["category"],
+                message=payload["message"],
+            )
+
         except Exception as notify_err:
             app.logger.warning(f"Notification failed for {ticket_code}: {notify_err}")
 
@@ -1806,6 +1817,60 @@ def dispatch_sow_email():
     except Exception as e:
         print(f"[!] Email Dispatch Error: {e}")
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+def send_ticket_notification_email(
+    ticket_code,
+    company_name,
+    contact_name,
+    client_email,
+    urgency,
+    priority,
+    category,
+    message,
+):
+    """Sends a Tier 1 intake alert email (uses env vars when configured, simulates locally otherwise)."""
+    import os
+    import smtplib
+
+    smtp_server = os.getenv("SMTP_SERVER", "")
+    smtp_port = int(os.getenv("SMTP_PORT", "587"))
+    sender_email = os.getenv("SMTP_USER", "contracts@vertexsecops.com")
+    sender_password = os.getenv("SMTP_PASSWORD", "")
+    alert_recipient = os.getenv("ALERT_EMAIL", sender_email)
+
+    subject = f"[{priority.upper()}] New Intake Ticket {ticket_code} - {company_name}"
+    html_content = f"""
+    <html>
+        <body style="background-color:#0f172a;color:#f8fafc;font-family:monospace;padding:20px;">
+            <div style="background:#020617;border:1px solid #334155;padding:20px;border-radius:6px;">
+                <h3 style="color:#38bdf8;margin-top:0;">[ VERTEX SECOPS: NEW TIER 1 TICKET {ticket_code} ]</h3>
+                <p><strong>Company:</strong> {company_name}<br>
+                   <strong>Contact:</strong> {contact_name} ({client_email})<br>
+                   <strong>Category:</strong> {category}<br>
+                   <strong>Urgency / Priority:</strong> {urgency} ({priority})</p>
+                <p><strong>Initial Message:</strong><br>{message or "No message provided."}</p>
+            </div>
+        </body>
+    </html>
+    """
+
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"] = sender_email
+    msg["To"] = alert_recipient
+    msg.attach(MIMEText(html_content, "html"))
+
+    if smtp_server and sender_password:
+        with smtplib.SMTP(smtp_server, smtp_port) as server:
+            server.starttls()
+            server.login(sender_email, sender_password)
+            server.sendmail(sender_email, alert_recipient, msg.as_string())
+        print(f"[EMAIL DISPATCH] Ticket alert {ticket_code} sent to {alert_recipient}")
+    else:
+        print(
+            f"[EMAIL SIMULATED] Would send {ticket_code} alert to {alert_recipient} (set SMTP_SERVER & SMTP_PASSWORD to enable live send)"
+        )
 
 
 # --- Pipeline L: Executive Vault Resource Hub ---
