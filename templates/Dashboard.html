@@ -13,6 +13,82 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
+        /* Flex container for Middle (Tickets) & Right (Assets) columns */
+        .nexus-split-workspace {
+            display: flex;
+            gap: 16px;
+            align-items: flex-start;
+            width: 100%;
+            transition: all 0.25s ease;
+        }
+
+        .nexus-col {
+            flex: 1 1 50%;
+            min-width: 280px;
+            transition: flex-grow 0.3s ease, opacity 0.25s ease;
+        }
+
+        /* When Tickets column is focused */
+        .nexus-split-workspace.focus-tickets .nexus-col-tickets {
+            flex: 3 1 70%;
+        }
+
+        .nexus-split-workspace.focus-tickets .nexus-col-assets {
+            flex: 1 1 30%;
+            opacity: 0.85;
+        }
+
+        /* When Assets column is focused */
+        .nexus-split-workspace.focus-assets .nexus-col-assets {
+            flex: 3 1 70%;
+        }
+
+        .nexus-split-workspace.focus-assets .nexus-col-tickets {
+            flex: 1 1 30%;
+            opacity: 0.85;
+        }
+
+        /* Accordion card states */
+        .accordion-card .accordion-body {
+            display: none;
+            margin-top: 12px;
+        }
+
+        .accordion-card.expanded .accordion-body {
+            display: block;
+        }
+
+        .accordion-header {
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        /* LIVE vs COMPLETED badges */
+        .badge-live {
+            background: rgba(16, 185, 129, 0.15);
+            color: #34d399;
+            border: 1px solid #10b981;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
+        .badge-completed {
+            background: rgba(148, 163, 184, 0.15);
+            color: #94a3b8;
+            border: 1px solid #475569;
+            padding: 2px 8px;
+            border-radius: 12px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+        }
+
         .client-nexus-Btn.active,
         .entity-Btn.active,
         .client-item.active {
@@ -437,6 +513,7 @@
 </head>
 
 <body>
+
 
     <div id="secops-alert-banner" class="secops-alert-container" style="display: none;"
         onclick="handleBannerClick(event)">
@@ -1093,36 +1170,41 @@
                 </div>
             </div>
 
-            <!-- Column 2: Tickets (for selected Client) -->
-            <div
-                style="width: 38%; border-right: 1px solid #334155; background: #0d1117; padding: 16px; display: flex; flex-direction: column; overflow-y: auto;">
-                <div id="clientWorkspaceHeader"
-                    style="border-bottom: 1px dashed #334155; padding-bottom: 10px; margin-bottom: 12px;">
-                    <h4 style="margin: 0; color: #f8fafc;">Active Workspace: <span id="activeClientTitle"
-                            style="color: #38bdf8;">None Selected</span></h4>
-                </div>
-                <div id="relationalTicketsContainer" style="display: flex; flex-direction: column; gap: 12px;">
-                    <div style="color: #94a3b8; font-style: italic;">Select a client on the left to load tickets...
+            <!-- Wrapper starts ABOVE Column 2 and closes BELOW Column 3 -->
+            <div id="nexusSplitWorkspace" class="nexus-split-workspace">
+
+                <!-- Column 2: Tickets (for selected Client) -->
+                <div class="nexus-col nexus-col-tickets" onclick="focusNexusColumn('tickets')"
+                    style="border-right: 1px solid #334155; background: #0d1117; padding: 16px; display: flex; flex-direction: column; overflow-y: auto;">
+                    <div id="clientWorkspaceHeader"
+                        style="border-bottom: 1px dashed #334155; padding-bottom: 10px; margin-bottom: 12px;">
+                        <h4 style="margin: 0; color: #f8fafc;">Active Workspace: <span id="activeClientTitle"
+                                style="color: #38bdf8;">None Selected</span></h4>
+                    </div>
+                    <div id="relationalTicketsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                        <div style="color: #94a3b8; font-style: italic;">Select a client on the left to load tickets...
+                        </div>
                     </div>
                 </div>
-            </div>
 
-            <!-- Column 3: Assets (all by default, filtered when a Ticket is clicked) -->
-            <div
-                style="width: 38%; background: #0b0f19; padding: 16px; display: flex; flex-direction: column; overflow-y: auto;">
-                <div
-                    style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #334155; padding-bottom: 10px; margin-bottom: 12px;">
-                    <span style="color: #38bdf8; font-family: monospace; font-size: 13px; font-weight: bold;">
-                        [ CLIENT ASSETS ] <span id="assetsFilterLabel" style="color: #94a3b8; font-weight: normal;">—
-                            Showing All</span>
-                    </span>
-                    <button id="clearTicketAssetFilterBtn" onclick="filterAssetsByTicket(null)"
-                        style="display: none; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; padding: 3px 8px; font-family: monospace; font-size: 11px; border-radius: 3px; cursor: pointer;">
-                        Show All
-                    </button>
+                <!-- Column 3: Assets (all by default, filtered when a Ticket is clicked) -->
+                <div class="nexus-col nexus-col-assets" onclick="focusNexusColumn('assets')"
+                    style="background: #0b0f19; padding: 16px; display: flex; flex-direction: column; overflow-y: auto;">
+                    <div
+                        style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #334155; padding-bottom: 10px; margin-bottom: 12px;">
+                        <span style="color: #38bdf8; font-family: monospace; font-size: 13px; font-weight: bold;">
+                            [ CLIENT ASSETS ] <span id="assetsFilterLabel"
+                                style="color: #94a3b8; font-weight: normal;">- Showing All</span>
+                        </span>
+                        <button id="clearTicketAssetFilterBtn" onclick="filterAssetsByTicket(null)"
+                            style="display: none; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; padding: 3px 8px; font-family: monospace; font-size: 11px; cursor: pointer;">
+                            Show All
+                        </button>
+                    </div>
+                    <div id="relationalAssetsContainer"></div>
                 </div>
-                <div id="relationalAssetsContainer"></div>
-            </div>
+
+            </div> <!-- End #nexusSplitWorkspace -->
 
         </div>
 
@@ -1354,7 +1436,7 @@
                 const res = await fetch(`/api/v1/clients/${clientId}/assets`);
                 const json = await res.json();
                 currentClientAssets = json.assets || [];
-                renderRelationalAssets();
+                renderRelationalAssets(currentClientAssets);
             } catch (err) {
                 if (container) container.innerHTML = '<div style="color:#ef4444;font-family:monospace;">Failed to load assets.</div>';
             }
@@ -1442,40 +1524,60 @@
                 const workDone = parsedWorkDone || Ticket.DiscoveryNotes || Ticket.work_done || '';
                 const recommendations = parsedRecs || Ticket.InitialMessage || Ticket.MessageDetails || Ticket.recommendations || '';
                 const isLatest = index === 0;
+                const statusLower = String(status || '').toLowerCase();
+                const isCompleted = statusLower.includes('resolved') || statusLower.includes('closed') || statusLower.includes('completed');
+                const badgeClass = isCompleted ? 'badge-completed' : 'badge-live';
+                const badgeLabel = isCompleted ? 'COMPLETED' : 'LIVE';
+
+                // Optional 1-line preview when collapsed
+                const previewText = (recommendations || workDone || 'No notes recorded yet.').replace(/\s+/g, ' ').trim();
+                const shortPreview = previewText.length > 70 ? previewText.substring(0, 70) + '...' : previewText;
 
                 const card = document.createElement('div');
-                card.style.cssText = `background: #111827; border: 1px solid ${isLatest ? '#00ffcc' : '#334155'}; border-left: 4px solid ${isLatest ? '#00ffcc' : '#38bdf8'}; padding: 15px; border-radius: 6px; margin-bottom: 10px;`;
+                card.className = `accordion-card ${isLatest ? 'expanded' : ''}`;
+                card.style.cssText = `background: #111827; border: 1px solid ${isLatest ? '#00ffcc' : '#334155'}; border-left: 4px solid ${isCompleted ? '#475569' : (isLatest ? '#00ffcc' : '#38bdf8')}; padding: 14px; border-radius: 6px; margin-bottom: 10px;`;
 
                 card.innerHTML = `
-            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                <div>
-                    <span style="color: #00ffcc; font-weight: bold;">[${isLatest ? ' ★ LATEST Ticket ' : `Ticket #${tid}`}]</span>
-                    <strong style="color: #f8fafc; margin-left: 10px;">${code}</strong>
-                </div>
-                <span style="background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 3px; font-size: 11px;">Status: ${status}</span>
-            </div>
+                    <!-- Clickable Accordion Header -->
+                    <div class="accordion-header" onclick="toggleTicketAccordion(this)">
+                        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                            <span class="accordion-arrow" style="color: #94a3b8; font-size: 11px;">${isLatest ? '▼' : '▶'}</span>
+                            <span style="color: ${isLatest ? '#00ffcc' : '#38bdf8'}; font-weight: bold; font-size: 12px;">[${isLatest ? '★ LATEST' : `TKT #${tid}`}]</span>
+                            <strong style="color: #f8fafc;">${code}</strong>
+                            <span class="${badgeClass}">${badgeLabel}</span>
+                        </div>
+                        <span style="background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 3px; font-size: 11px; white-space: nowrap;">${status}</span>
+                    </div>
 
-            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; font-size: 12px; color: #94a3b8;">
-                <div>Priority: <span style="color: #f59e0b;">${priority}</span></div>
-                <div>Timestamp: <span style="color: #cbd5e1;">${timestamp}</span></div>
-            </div>
+                    <!-- Subtle 1-line preview visible only when collapsed -->
+                    <div class="accordion-preview" style="display: ${isLatest ? 'none' : 'block'}; margin-top: 6px; font-size: 11px; color: #64748b; font-style: italic; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+                        ${shortPreview}
+                    </div>
 
-            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                <div>
-                    <label style="font-size: 11px; color: #38bdf8; display: block; margin-bottom: 3px;">📝 WORK DONE / ENGINEERING ACTIONS:</label>
-                    <textarea id="work-done-${tid}" rows="2" placeholder="Record diagnostic steps..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${workDone}</textarea>
-                </div>
+                    <!-- Collapsible Body -->
+                    <div class="accordion-body">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; font-size: 12px; color: #94a3b8;">
+                            <div>Priority: <span style="color: #f59e0b;">${priority}</span></div>
+                            <div>Timestamp: <span style="color: #cbd5e1;">${timestamp}</span></div>
+                        </div>
 
-                <div>
-                    <label style="font-size: 11px; color: #10b981; display: block; margin-bottom: 3px;">💡 TECHNICAL RECOMMENDATIONS:</label>
-                    <textarea id="recommendations-${tid}" rows="2" placeholder="Document hardening advice..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${recommendations}</textarea>
-                </div>
+                        <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                            <div>
+                                <label style="font-size: 11px; color: #38bdf8; display: block; margin-bottom: 3px;">📝 WORK DONE / ENGINEERING ACTIONS:</label>
+                                <textarea id="work-done-${tid}" rows="3" placeholder="Record diagnostic steps..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${workDone}</textarea>
+                            </div>
 
-                <button onclick="commitRelationalBlob(${tid})" style="background: #10b981; color: #0f172a; border: none; padding: 8px; font-weight: bold; cursor: pointer; border-radius: 4px; margin-top: 5px;">
-                    💾 COMMIT SUPPORT BLOBS TO SQL SERVER
-                </button>
-            </div>
-        `;
+                            <div>
+                                <label style="font-size: 11px; color: #10b981; display: block; margin-bottom: 3px;">💡 TECHNICAL RECOMMENDATIONS:</label>
+                                <textarea id="recommendations-${tid}" rows="3" placeholder="Document hardening advice..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${recommendations}</textarea>
+                            </div>
+
+                            <button onclick="commitRelationalBlob(${tid})" style="background: #10b981; color: #0f172a; border: none; padding: 8px; font-weight: bold; cursor: pointer; border-radius: 4px; margin-top: 5px;">
+                                💾 COMMIT SUPPORT BLOBS TO SQL SERVER
+                            </button>
+                        </div>
+                    </div>
+                `;
                 container.appendChild(card);
             });
         }
@@ -1734,6 +1836,148 @@
         // Dynamic DOM Card Renderer
         // Builds expandable Ticket cards with operational lifecycle controls.
         // ------------------------------------------------------------------
+        function focusNexusColumn(col) {
+            const ws = document.getElementById('nexusSplitWorkspace');
+            if (!ws) return;
+            ws.classList.remove('focus-tickets', 'focus-assets');
+            if (col === 'tickets') ws.classList.add('focus-tickets');
+            if (col === 'assets') ws.classList.add('focus-assets');
+        }
+
+        function toggleTicketAccordion(headerEl) {
+            const clickedCard = headerEl.closest('.accordion-card');
+            if (!clickedCard) return;
+
+            const isAlreadyOpen = clickedCard.classList.contains('expanded');
+            const container = clickedCard.parentElement;
+
+            // Collapse every card in this column first
+            container.querySelectorAll('.accordion-card').forEach(card => {
+                card.classList.remove('expanded');
+                const arrow = card.querySelector('.accordion-arrow');
+                if (arrow) arrow.textContent = '▶';
+                const preview = card.querySelector('.accordion-preview');
+                if (preview) preview.style.display = 'block';
+            });
+
+            // If it wasn't already open, expand it
+            if (!isAlreadyOpen) {
+                clickedCard.classList.add('expanded');
+                const arrow = clickedCard.querySelector('.accordion-arrow');
+                if (arrow) arrow.textContent = '▼';
+                const preview = clickedCard.querySelector('.accordion-preview');
+                if (preview) preview.style.display = 'none';
+            }
+        }
+
+        function renderRelationalAssets(assets) {
+            const container = document.getElementById('relationalAssetsContainer');
+            if (!container) return;
+
+            container.innerHTML = '';
+
+            if (!assets || assets.length === 0) {
+                container.innerHTML = `<div style="color: #64748b; font-style: italic; font-size: 12px;">No assets linked to this client yet.</div>`;
+                return;
+            }
+
+            assets.forEach((asset, index) => {
+                const hostname = asset.name || `Asset #${index + 1}`;
+                const assetType = asset.category || 'Endpoint';
+                const ip = asset.ip_addr || 'N/A';
+                const mac = asset.mac_addr || 'N/A';
+                const makeModel = [asset.make, asset.model].filter(Boolean).join(' ') || 'N/A';
+                const serial = asset.serial_number || '—';
+                const location = asset.location || 'Unassigned';
+                const status = asset.status || 'Operational';
+                const notes = asset.comments || 'No asset notes recorded.';
+                const linkedTickets = Array.isArray(asset.linked_tickets) ? asset.linked_tickets : [];
+
+                const isOnline = ['operational', 'online', 'active'].some(s => String(status).toLowerCase().includes(s));
+                const badgeClass = isOnline ? 'badge-live' : 'badge-completed';
+                const badgeLabel = isOnline ? 'LIVE' : status.toUpperCase();
+
+                const ticketBadgesHtml = linkedTickets.length > 0
+                    ? linkedTickets.map(t => `<span style="background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid #10b981; padding: 1px 6px; border-radius: 3px; font-size: 10px; font-family: monospace;">${t.ticket_code}</span>`).join(' ')
+                    : `<span style="color: #64748b; font-size: 10px;">No linked tickets</span>`;
+
+                const card = document.createElement('div');
+                card.className = 'accordion-card';
+                card.style.cssText = `background: #111827; border: 1px solid #334155; border-left: 4px solid #38bdf8; padding: 12px; border-radius: 6px; margin-bottom: 10px;`;
+
+                card.innerHTML = `
+        <!-- Clickable Asset Header -->
+        <div class="accordion-header" onclick="toggleAssetAccordion(this)">
+            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                <span class="accordion-arrow" style="color: #94a3b8; font-size: 11px;">▶</span>
+                <strong style="color: #f8fafc; font-size: 13px;">${hostname}</strong>
+                <span style="color: #38bdf8; font-size: 11px;">[${assetType}]</span>
+                <span class="${badgeClass}">${badgeLabel}</span>
+            </div>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap;">${ticketBadgesHtml}</div>
+        </div>
+
+        <!-- Compact 1-line preview when collapsed -->
+        <div class="accordion-preview" style="margin-top: 5px; font-size: 11px; color: #94a3b8; font-family: monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
+            IP: ${ip} | MAC: ${mac} | ${makeModel}
+        </div>
+
+        <!-- Expanded Machine Details -->
+        <div class="accordion-body">
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12px; color: #cbd5e1; background: #0b0f19; padding: 10px; border-radius: 4px; border: 1px solid #1e293b;">
+                <div><span style="color: #64748b;">IP:</span> <span style="font-family: monospace;">${ip}</span></div>
+                <div><span style="color: #64748b;">MAC:</span> <span style="font-family: monospace;">${mac}</span></div>
+                <div><span style="color: #64748b;">Hardware:</span> ${makeModel}</div>
+                <div><span style="color: #64748b;">Serial:</span> <span style="font-family: monospace;">${serial}</span></div>
+                <div><span style="color: #64748b;">Status:</span> ${status}</div>
+                <div><span style="color: #64748b;">Location:</span> ${location}</div>
+            </div>
+
+            <div style="margin-top: 8px; font-size: 11px; color: #94a3b8; background: #0b0f19; padding: 8px; border-radius: 4px; border: 1px solid #1e293b;">
+                <span style="color: #38bdf8; display: block; margin-bottom: 3px;">📝 Notes:</span>
+                ${notes}
+            </div>
+
+            <div style="display: flex; justify-content: flex-end; margin-top: 8px;">
+                <button onclick="event.stopPropagation(); refreshAssetLive('${hostname}')"
+                        style="background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; padding: 4px 10px; border-radius: 4px; font-size: 11px; font-family: monospace; cursor: pointer;">
+                    ↻ Refresh Live Telemetry
+                </button>
+            </div>
+        </div>
+    `;
+                container.appendChild(card);
+            });
+        }
+
+        function toggleAssetAccordion(headerEl) {
+            const clickedCard = headerEl.closest('.accordion-card');
+            if (!clickedCard) return;
+
+            const isAlreadyOpen = clickedCard.classList.contains('expanded');
+            const container = clickedCard.parentElement;
+
+            container.querySelectorAll('.accordion-card').forEach(card => {
+                card.classList.remove('expanded');
+                const arrow = card.querySelector('.accordion-arrow');
+                if (arrow) arrow.textContent = '▶';
+                const preview = card.querySelector('.accordion-preview');
+                if (preview) preview.style.display = 'block';
+            });
+
+            if (!isAlreadyOpen) {
+                clickedCard.classList.add('expanded');
+                const arrow = clickedCard.querySelector('.accordion-arrow');
+                if (arrow) arrow.textContent = '▼';
+                const preview = clickedCard.querySelector('.accordion-preview');
+                if (preview) preview.style.display = 'none';
+            }
+        }
+
+        function refreshAssetLive(hostname) {
+            alert(`Live telemetry check queued for ${hostname} (ready to hook into /api/v1/telemetry).`);
+        }
+
         function renderDashboardCards(Tickets) {
             const container = document.getElementById('TicketContainer');
             if (!container) return;
