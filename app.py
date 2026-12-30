@@ -480,23 +480,61 @@ def sync_entra_directory():
 def get_client_nexus(client_name):
     try:
         db = get_db_connection()
+        cursor = db.cursor()
+
+        if client_name.isdigit():
+            client_id = int(client_name)
+            cursor.execute(
+                """
+                SELECT
+                    TicketID,
+                    TicketCode,
+                    Category,
+                    Urgency,
+                    PriorityTag,
+                    Status,
+                    InitialMessage,
+                    DiscoveryNotes,
+                    CreatedAt
+                FROM VertexSecOps.dbo.Tickets
+                WHERE ClientID = ?
+                ORDER BY TicketID DESC
+            """,
+                (client_id,),
+            )
+        else:
+            cursor.execute(
+                """
+                SELECT
+                    t.TicketID,
+                    t.TicketCode,
+                    t.Category,
+                    t.Urgency,
+                    t.PriorityTag,
+                    t.Status,
+                    t.InitialMessage,
+                    t.DiscoveryNotes,
+                    t.CreatedAt
+                FROM VertexSecOps.dbo.Tickets t
+                JOIN VertexSecOps.dbo.Clients c ON t.ClientID = c.ClientID
+                WHERE c.CompanyName = ?
+                ORDER BY t.TicketID DESC
+            """,
+                (client_name,),
+            )
+
+        rows = cursor.fetchall()
+        columns = [column[0] for column in cursor.description]
+        tickets = [dict(zip(columns, row)) for row in rows]
+        db.close()
 
         client = {
-            "id": 1,
+            "id": int(client_name) if client_name.isdigit() else 1,
             "name": client_name,
             "email": f"{client_name.lower().replace(' ', '_')}@vertex.secops",
             "tier": "Production",
             "endpoints": 42,
         }
-
-        cursor = db.cursor()
-        cursor.execute(
-            "SELECT * FROM dbo.SecurityTickets WHERE ClientName = ?", (client_name,)
-        )
-
-        rows = cursor.fetchall()
-        columns = [column[0] for column in cursor.description]
-        tickets = [dict(zip(columns, row)) for row in rows]
 
         payload = {
             "client": client,
@@ -516,52 +554,151 @@ def get_client_nexus(client_name):
 @app.route("/api/v1/clients/<int:user_id>/tickets", methods=["GET"])
 def get_client_tickets(user_id):
     try:
-        tickets = (
-            SecurityTicket.query.filter(
-                db.or_(
-                    SecurityTicket.ClientID == str(user_id),
-                    (
-                        SecurityTicket.ClientID == str(user_id).zfill(2)
-                        if isinstance(user_id, int)
-                        else False
-                    ),
-                    SecurityTicket.ClientID == str(user_id).strip(),
-                )
-            )
-            .order_by(SecurityTicket.TicketID.desc())
-            .all()
+        conn = get_db_connection()
+        cursor = conn.cursor()
+        cursor.execute(
+            """
+            SELECT
+                TicketID,
+                TicketCode,
+                Category,
+                Urgency,
+                PriorityTag,
+                Status,
+                InitialMessage,
+                DiscoveryNotes,
+                CreatedAt
+            FROM VertexSecOps.dbo.Tickets
+            WHERE ClientID = ?
+            ORDER BY TicketID DESC
+        """,
+            (user_id,),
         )
+        rows = cursor.fetchall()
+        conn.close()
 
         ticket_list = [
             {
-                "id": t.TicketID,
-                "title": t.TicketSerial or "Security Incident",
-                "priority": "NORMAL",
-                "status": t.TicketStatus or "NEW",
-                "work_done": t.InternalNotes or "",
-                "recommendations": t.MessageDetails or "",
-                "timestamp": (
-                    str(t.SubmissionTime) if t.SubmissionTime else "Live Stream"
-                ),
+                "id": row.TicketID,
+                "title": row.TicketCode or row.Category or "Ticket",
+                "priority": row.PriorityTag or "Normal",
+                "status": row.Status or "NEW",
+                "work_done": row.DiscoveryNotes or "",
+                "recommendations": row.InitialMessage or "",
+                "timestamp": str(row.CreatedAt) if row.CreatedAt else "Live Stream",
                 "comments": [
                     {
                         "author": "Engineer",
-                        "text": t.InternalNotes or "No additional notes logged.",
-                        "timestamp": str(t.SubmissionTime) if t.SubmissionTime else "",
+                        "text": row.DiscoveryNotes or "No additional notes logged.",
+                        "timestamp": str(row.CreatedAt) if row.CreatedAt else "",
                     }
                 ],
             }
-            for t in tickets
+            for row in rows
         ]
         return (
             jsonify({"status": "success", "user_id": user_id, "tickets": ticket_list}),
             200,
         )
+
     except Exception as e:
         import traceback
 
         traceback.print_exc()
         return jsonify({"status": "error", "message": str(e)}), 500
+
+
+@app.route("/api/v1/clients", methods=["GET"])
+def get_all_clients():
+    """Returns all real clients from VertexSecOps.dbo.Clients."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        cursor.execute("""
+            SELECT ClientID, CompanyName, PrimaryContactName
+            FROM VertexSecOps.dbo.Clients
+            ORDER BY ClientID ASC
+            """)
+        clients = [
+            {
+                "id": r[0],
+                "company_name": r[1] or "Unnamed Client",
+                "contact_name": r[2] or "",
+            }
+            for r in cursor.fetchall()
+        ]
+        return jsonify({"status": "success", "clients": clients}), 200
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cursor.close()
+        conn.close()
+
+
+@app.route("/api/v1/clients/<int:user_id>/assets", methods=["GET"])
+def get_client_assets(user_id):
+    """Returns all assets for a client, plus the list of TicketIDs linked to each asset."""
+    conn = get_db_connection()
+    cursor = conn.cursor()
+    try:
+        # 1. Fetch all assets belonging to this client
+        cursor.execute(
+            """
+            SELECT AssetID, ClientID, AssetName, Category, Make, Model,
+                   SerialNumber, MACAddr, IPAddr, Location, Status, Comments
+            FROM VertexSecOps.dbo.Assets
+            WHERE ClientID = ?
+            ORDER BY AssetName ASC
+            """,
+            (user_id,),
+        )
+        rows = cursor.fetchall()
+
+        # 2. Fetch Ticket <-> Asset links for this client's assets
+        cursor.execute(
+            """
+            SELECT ta.AssetID, ta.TicketID, t.TicketCode
+            FROM VertexSecOps.dbo.TicketAssets ta
+            INNER JOIN VertexSecOps.dbo.Assets a ON a.AssetID = ta.AssetID
+            LEFT JOIN VertexSecOps.dbo.Tickets t ON t.TicketID = ta.TicketID
+            WHERE a.ClientID = ?
+            """,
+            (user_id,),
+        )
+        links = {}
+        for asset_id, ticket_id, ticket_code in cursor.fetchall():
+            links.setdefault(asset_id, []).append(
+                {"ticket_id": ticket_id, "ticket_code": ticket_code or f"#{ticket_id}"}
+            )
+
+        assets = [
+            {
+                "id": r[0],
+                "client_id": r[1],
+                "name": r[2],
+                "category": r[3],
+                "make": r[4] or "",
+                "model": r[5] or "",
+                "serial_number": r[6] or "",
+                "mac_addr": r[7] or "",
+                "ip_addr": r[8] or "",
+                "location": r[9] or "",
+                "status": r[10] or "Active",
+                "comments": r[11] or "",
+                "linked_tickets": links.get(r[0], []),
+            }
+            for r in rows
+        ]
+
+        return (
+            jsonify({"status": "success", "user_id": user_id, "assets": assets}),
+            200,
+        )
+    except Exception as e:
+        return jsonify({"status": "error", "message": str(e)}), 500
+    finally:
+        cursor.close()
+        conn.close()
 
 
 @app.route("/api/architecture-diagram")
@@ -1225,11 +1362,12 @@ def commit_ticket_blob(ticket_id):
     try:
         cursor = conn.cursor()
         query = """
-            UPDATE VertexSecOps.dbo.SecurityTickets
-            SET InternalNotes = ?
+            UPDATE VertexSecOps.dbo.Tickets
+            SET DiscoveryNotes = ?,
+                InitialMessage = ?
             WHERE TicketID = ?
         """
-        cursor.execute(query, (combined_notes, ticket_id))
+        cursor.execute(query, (work_done, recommendations, ticket_id))
         conn.commit()
 
         return jsonify(

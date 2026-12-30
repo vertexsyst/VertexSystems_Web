@@ -13,6 +13,14 @@
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
     <style>
+        .client-nexus-Btn.active,
+        .entity-Btn.active,
+        .client-item.active {
+            border-color: #10b981 !important;
+            box-shadow: 0 0 12px rgba(16, 185, 129, 0.35);
+            background: rgba(16, 185, 129, 0.08) !important;
+        }
+
         /* Uncap the entire architecture section and all outer wrapper containers */
         .arch-Drawer-container,
         .arch-Drawer-content,
@@ -1068,58 +1076,56 @@
             </button>
         </div>
 
+        <!-- Main 3-Column Body: Clients (24%) | Tickets (38%) | Assets (38%) -->
+        <div style="display: flex; flex-direction: row; flex: 1; min-height: 0; overflow: hidden;">
 
-
-        <!-- Main Split-Pane Workspace -->
-        <div style="display: flex; flex: 1; overflow: hidden;">
-
-            <!-- Left Panel: Client Selector & Master List (30%) -->
+            <!-- Column 1: Clients -->
             <div
-                style="width: 30%; background: #0b0f19; border-right: 1px solid #334155; padding: 15px; display: flex; flex-direction: column; gap: 12px; overflow-y: auto;">
+                style="width: 24%; min-width: 240px; border-right: 1px solid #334155; padding: 14px; display: flex; flex-direction: column; overflow-y: auto;">
+                <!-- your Filter clients... input + id="relationalClientsList" goes here -->
                 <label style="color: #38bdf8; font-size: 12px;">SELECT TARGET CLIENT:</label>
                 <input type="text" id="clientSearchFilter" placeholder="Filter clients..." onkeyup="filterClientList()"
-                    style="background: #1e293b; border: 1px solid #475569; color: #fff; padding: 8px; border-radius: 4px; font-family: monospace;">
-                <div id="clientMasterList" style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;">
+                    style="background: #1e293b; border: 1px solid #475569; color: #fff; padding: 8px; border-radius: 4px; font-family: monospace; margin-top: 6px; margin-bottom: 8px;">
 
-
-                    <button class="client-nexus-Btn" data-id="1" data-name="Arya Mojallali"
-                        style="background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px; text-align: left; cursor: pointer; border-radius: 4px; font-family: monospace;">
-                        👤 Arya Mojallali <span style="font-size: 10px; color: #10b981; float: right;">[ENTITY]</span>
-                    </button>
-
-                    <button class="client-nexus-Btn" data-id="2" data-name="Mo Mojallali"
-                        style="background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px; text-align: left; cursor: pointer; border-radius: 4px; font-family: monospace;">
-                        👨‍💻 Mo Mojallali <span style="font-size: 10px; color: #10b981; float: right;">[ENTITY]</span>
-                    </button>
-
-                    <button class="client-nexus-Btn" data-id="3" data-name="Firewall_Node_Alpha"
-                        style="background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px; text-align: left; cursor: pointer; border-radius: 4px; font-family: monospace;">
-                        🔥 Firewall_Node_Alpha <span
-                            style="font-size: 10px; color: #10b981; float: right;">[INFRA]</span>
-                    </button>
-
-                    <button class="client-nexus-Btn" data-id="4" data-name="Core_Switch_Beta"
-                        style="background: #1e293b; color: #f8fafc; border: 1px solid #334155; padding: 10px; text-align: left; cursor: pointer; border-radius: 4px; font-family: monospace;">
-                        🔌 Core_Switch_Beta <span style="font-size: 10px; color: #10b981; float: right;">[INFRA]</span>
-                    </button>
+                <div id="relationalClientsList"
+                    style="display: flex; flex-direction: column; gap: 6px; margin-top: 5px;">
+                    <!-- Client Master List will be populated here -->
                 </div>
             </div>
 
-            <!-- Right Panel: Vertical Relational Matrix & Support Blobs (70%) -->
+            <!-- Column 2: Tickets (for selected Client) -->
             <div
-                style="width: 70%; background: #0d1117; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 20px;">
-                <div id="clientWorkspaceHeader" style="border-bottom: 1px dashed #334155; padding-bottom: 10px;">
+                style="width: 38%; border-right: 1px solid #334155; background: #0d1117; padding: 16px; display: flex; flex-direction: column; overflow-y: auto;">
+                <div id="clientWorkspaceHeader"
+                    style="border-bottom: 1px dashed #334155; padding-bottom: 10px; margin-bottom: 12px;">
                     <h4 style="margin: 0; color: #f8fafc;">Active Workspace: <span id="activeClientTitle"
                             style="color: #38bdf8;">None Selected</span></h4>
                 </div>
-
-                <!-- Vertical Tickets & Support Blobs Container -->
-                <div id="relationalTicketsContainer" style="display: flex; flex-direction: column; gap: 15px;">
-                    <div style="color: #94a3b8; font-style: italic;">Select a client on the left to load relational
-                        tables and support blobs...</div>
+                <div id="relationalTicketsContainer" style="display: flex; flex-direction: column; gap: 12px;">
+                    <div style="color: #94a3b8; font-style: italic;">Select a client on the left to load tickets...
+                    </div>
                 </div>
             </div>
+
+            <!-- Column 3: Assets (all by default, filtered when a Ticket is clicked) -->
+            <div
+                style="width: 38%; background: #0b0f19; padding: 16px; display: flex; flex-direction: column; overflow-y: auto;">
+                <div
+                    style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px dashed #334155; padding-bottom: 10px; margin-bottom: 12px;">
+                    <span style="color: #38bdf8; font-family: monospace; font-size: 13px; font-weight: bold;">
+                        [ CLIENT ASSETS ] <span id="assetsFilterLabel" style="color: #94a3b8; font-weight: normal;">—
+                            Showing All</span>
+                    </span>
+                    <button id="clearTicketAssetFilterBtn" onclick="filterAssetsByTicket(null)"
+                        style="display: none; background: #1e293b; color: #38bdf8; border: 1px solid #38bdf8; padding: 3px 8px; font-family: monospace; font-size: 11px; border-radius: 3px; cursor: pointer;">
+                        Show All
+                    </button>
+                </div>
+                <div id="relationalAssetsContainer"></div>
+            </div>
+
         </div>
+
     </div>
 
 
@@ -1270,7 +1276,28 @@
         function toggleRelationalWorkstation() {
             const Drawer = document.getElementById('relationalWorkstationDrawer');
             if (Drawer) {
-                Drawer.style.display = Drawer.style.display === 'none' ? 'flex' : 'none';
+                const isOpening = Drawer.style.display === 'none';
+                Drawer.style.display = isOpening ? 'flex' : 'none';
+                if (isOpening) loadRelationalClients();
+            }
+        }
+
+        async function loadRelationalClients() {
+            const listEl = document.getElementById('relationalClientsList');
+            if (!listEl) return;
+            try {
+                const res = await fetch('/api/v1/clients');
+                const json = await res.json();
+                const clients = json.clients || [];
+                listEl.innerHTML = clients.map(c => `
+            <button onclick="loadClientNexus(${c.id}, '${c.company_name.replace(/'/g, "\\'")}')"
+                    style="width:100%;text-align:left;background:#111827;border:1px solid #334155;color:#f8fafc;padding:10px 12px;border-radius:6px;cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-family:monospace;">
+                <span>🏢 ${c.company_name}</span>
+                <span style="color:#10b981;font-size:10px;">[ID: ${c.id}]</span>
+            </button>
+        `).join('');
+            } catch (err) {
+                console.error('Failed to load clients:', err);
             }
         }
 
@@ -1280,6 +1307,16 @@
             const headerContainer = document.getElementById('clientWorkspaceHeader');
 
             container.innerHTML = '<div style="color: #38bdf8;">// Synchronizing relational records from SQL Server Express...</div>';
+
+            // Highlight the selected client button inside #relationalClientsList
+            document.querySelectorAll('#relationalClientsList button').forEach(btn => {
+                const isMatch = btn.textContent.replace(/\s+/g, ' ').includes(`[ID: ${clientId}]`);
+                btn.style.borderColor = isMatch ? '#10b981' : '#334155';
+                btn.style.boxShadow = isMatch ? '0 0 12px rgba(16, 185, 129, 0.35)' : 'none';
+                btn.style.background = isMatch ? 'rgba(16, 185, 129, 0.08)' : '#111827';
+            });
+
+
 
             try {
                 const targetUrl = `/api/v1/nexus/client/${clientId}`;
@@ -1296,6 +1333,7 @@
                 console.log("Nexus payload received:", data);
 
                 renderVerticalRelationalWorkspace(data);
+                loadClientAssets(clientId);
 
             } catch (err) {
                 console.error('Nexus error details:', err);
@@ -1303,59 +1341,145 @@
             }
         }
 
+        let currentClientAssets = [];
+        let selectedAssetTicketId = null;
+
+        async function loadClientAssets(clientId) {
+            currentClientAssets = [];
+            selectedAssetTicketId = null;
+            const container = document.getElementById('relationalAssetsContainer');
+            if (container) container.innerHTML = '<div style="color:#94a3b8;font-family:monospace;">Loading assets...</div>';
+
+            try {
+                const res = await fetch(`/api/v1/clients/${clientId}/assets`);
+                const json = await res.json();
+                currentClientAssets = json.assets || [];
+                renderRelationalAssets();
+            } catch (err) {
+                if (container) container.innerHTML = '<div style="color:#ef4444;font-family:monospace;">Failed to load assets.</div>';
+            }
+        }
+
+        function filterAssetsByTicket(ticketId, ticketLabel = '') {
+            selectedAssetTicketId = ticketId;
+            const label = document.getElementById('assetsFilterLabel');
+            const clearBtn = document.getElementById('clearTicketAssetFilterBtn');
+            if (ticketId) {
+                if (label) label.textContent = `— Filtered by Ticket: ${ticketLabel || '#' + ticketId}`;
+                if (clearBtn) clearBtn.style.display = 'inline-block';
+            } else {
+                if (label) label.textContent = '— Showing All';
+                if (clearBtn) clearBtn.style.display = 'none';
+            }
+            renderRelationalAssets();
+        }
+
+        function renderRelationalAssets() {
+            const container = document.getElementById('relationalAssetsContainer');
+            if (!container) return;
+
+            const list = selectedAssetTicketId
+                ? currentClientAssets.filter(a => (a.linked_tickets || []).some(t => t.ticket_id === selectedAssetTicketId))
+                : currentClientAssets;
+
+            if (!list.length) {
+                container.innerHTML = '<div style="color:#94a3b8;font-family:monospace;">[ NO ASSETS MATCH THIS VIEW ]</div>';
+                return;
+            }
+
+            container.innerHTML = list.map(a => {
+                const badges = (a.linked_tickets || [])
+                    .map(t => `<span style="background:#0f172a;border:1px solid #10b981;color:#10b981;padding:1px 6px;border-radius:3px;font-size:10px;margin-left:4px;">${t.ticket_code}</span>`)
+                    .join('');
+                return `
+            <div style="background:#0b0f19;border:1px solid #334155;border-radius:6px;padding:10px 12px;margin-bottom:8px;font-family:monospace;">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <span style="color:#f8fafc;font-weight:bold;font-size:13px;">${a.name} <span style="color:#38bdf8;font-size:11px;">[${a.category}]</span></span>
+                    <span>${badges || '<span style="color:#64748b;font-size:10px;">No linked tickets</span>'}</span>
+                </div>
+                <div style="color:#94a3b8;font-size:11px;margin-top:4px;">
+                    IP: <span style="color:#f8fafc;">${a.ip_addr || '—'}</span> |
+                    MAC: <span style="color:#f8fafc;">${a.mac_addr || '—'}</span> |
+                    ${a.make} ${a.model} |
+                    Location: <span style="color:#f8fafc;">${a.location || '—'}</span>
+                </div>
+            </div>
+        `;
+            }).join('');
+        }
+
 
         function renderVerticalRelationalWorkspace(data) {
             const container = document.getElementById('relationalTicketsContainer');
             container.innerHTML = '';
 
-            if (!data.Tickets || data.Tickets.length === 0) {
-                container.innerHTML = '<div style="color: #94a3b8;">[ NO TicketS FOUND FOR THIS CLIENT ]</div>';
+            const tickets = data.tickets || data.Tickets || [];
+            if (tickets.length === 0) {
+                container.innerHTML = '<div style="color: #94a3b8;">[ NO TICKETS FOUND FOR THIS CLIENT ]</div>';
                 return;
             }
 
-            const sortedTickets = data.Tickets.sort((a, b) => b.id - a.id);
+            const sortedTickets = tickets.sort((a, b) => (b.TicketID || b.id || 0) - (a.TicketID || a.id || 0));
 
             sortedTickets.forEach((Ticket, index) => {
-                const tid = Ticket.TicketID || (index + 1);
+                const tid = Ticket.TicketID || Ticket.id || (index + 1);
+                const code = Ticket.TicketCode || Ticket.subject || Ticket.alertType || `Ticket #${tid}`;
+                const status = Ticket.Status || Ticket.status || 'NEW';
+                const priority = Ticket.PriorityTag || Ticket.priority || 'NORMAL';
+                const timestamp = Ticket.CreatedAt || Ticket.timestamp || 'Live Stream';
+                const rawNotes = Ticket.InternalNotes || '';
+                let parsedWorkDone = '';
+                let parsedRecs = '';
+
+                if (rawNotes.includes('WORK DONE:') || rawNotes.includes('RECOMMENDATIONS:')) {
+                    const parts = rawNotes.split(/RECOMMENDATIONS:\s*/i);
+                    parsedWorkDone = (parts[0] || '').replace(/WORK DONE:\s*/i, '').trim();
+                    parsedRecs = (parts[1] || '').trim();
+                } else {
+                    parsedWorkDone = rawNotes;
+                }
+
+                const workDone = parsedWorkDone || Ticket.DiscoveryNotes || Ticket.work_done || '';
+                const recommendations = parsedRecs || Ticket.InitialMessage || Ticket.MessageDetails || Ticket.recommendations || '';
                 const isLatest = index === 0;
+
                 const card = document.createElement('div');
-
-
                 card.style.cssText = `background: #111827; border: 1px solid ${isLatest ? '#00ffcc' : '#334155'}; border-left: 4px solid ${isLatest ? '#00ffcc' : '#38bdf8'}; padding: 15px; border-radius: 6px; margin-bottom: 10px;`;
 
                 card.innerHTML = `
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-                    <div>
-                        <span style="color: #00ffcc; font-weight: bold;">[${isLatest ? ' ★ LATEST Ticket ' : `Ticket #${Ticket.id}`}]</span>
-                        <strong style="color: #f8fafc; margin-left: 10px;">${Ticket.subject || Ticket.alertType || 'Security Incident'}</strong>
-                    </div>
-                    <span style="background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 3px; font-size: 11px;">Status: ${Ticket.status || 'NEW'}</span>
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
+                <div>
+                    <span style="color: #00ffcc; font-weight: bold;">[${isLatest ? ' ★ LATEST Ticket ' : `Ticket #${tid}`}]</span>
+                    <strong style="color: #f8fafc; margin-left: 10px;">${code}</strong>
+                </div>
+                <span style="background: #1e293b; color: #38bdf8; padding: 2px 8px; border-radius: 3px; font-size: 11px;">Status: ${status}</span>
+            </div>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; font-size: 12px; color: #94a3b8;">
+                <div>Priority: <span style="color: #f59e0b;">${priority}</span></div>
+                <div>Timestamp: <span style="color: #cbd5e1;">${timestamp}</span></div>
+            </div>
+
+            <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
+                <div>
+                    <label style="font-size: 11px; color: #38bdf8; display: block; margin-bottom: 3px;">📝 WORK DONE / ENGINEERING ACTIONS:</label>
+                    <textarea id="work-done-${tid}" rows="2" placeholder="Record diagnostic steps..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${workDone}</textarea>
                 </div>
 
-                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; font-size: 12px; color: #94a3b8;">
-                    <div>Priority: <span style="color: #f59e0b;">${Ticket.priority || 'NORMAL'}</span></div>
-                    <div>Timestamp: <span style="color: #cbd5e1;">${Ticket.timestamp || 'Live Stream'}</span></div>
+                <div>
+                    <label style="font-size: 11px; color: #10b981; display: block; margin-bottom: 3px;">💡 TECHNICAL RECOMMENDATIONS:</label>
+                    <textarea id="recommendations-${tid}" rows="2" placeholder="Document hardening advice..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${recommendations}</textarea>
                 </div>
 
-                <div style="display: flex; flex-direction: column; gap: 10px; margin-top: 10px;">
-                    <div>
-                        <label style="font-size: 11px; color: #38bdf8; display: block; margin-bottom: 3px;">📝 WORK DONE / ENGINEERING ACTIONS:</label>
-                        <textarea id="work-done-${Ticket.id}" rows="2" placeholder="Record diagnostic steps..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${Ticket.work_done || ''}</textarea>
-                    </div>
-
-                    <div>
-                        <label style="font-size: 11px; color: #10b981; display: block; margin-bottom: 3px;">💡 TECHNICAL RECOMMENDATIONS:</label>
-                        <textarea id="recommendations-${Ticket.id}" rows="2" placeholder="Document hardening advice..." style="width: 100%; background: #0b0f19; border: 1px solid #334155; color: #f8fafc; padding: 8px; border-radius: 4px; font-family: monospace; font-size: 12px; resize: vertical;">${Ticket.recommendations || ''}</textarea>
-                    </div>
-
-                    <button onclick="commitRelationalBlob(${tid})" style="background: #10b981; color: #0f172a; border: none; padding: 8px; font-weight: bold; cursor: pointer; border-radius: 4px; margin-top: 5px;">
-                        💾 COMMIT SUPPORT BLOBS TO SQL SERVER
-                    </button>
-                </div>
-            `;
+                <button onclick="commitRelationalBlob(${tid})" style="background: #10b981; color: #0f172a; border: none; padding: 8px; font-weight: bold; cursor: pointer; border-radius: 4px; margin-top: 5px;">
+                    💾 COMMIT SUPPORT BLOBS TO SQL SERVER
+                </button>
+            </div>
+        `;
                 container.appendChild(card);
             });
         }
+
 
         async function commitRelationalBlob(TicketId) {
             console.log("🔍 COMMIT CLICKED. Received TicketId argument:", TicketId);
@@ -1373,7 +1497,7 @@
             const recommendations = recInput ? recInput.value : '';
 
             try {
-                const response = await fetch(`/api/v1/Ticket/${TicketId}/commit`, {
+                const response = await fetch(`/api/v1/ticket/${TicketId}/commit`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ work_done: WorkDone, recommendations: recommendations })

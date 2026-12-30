@@ -13,7 +13,6 @@ const SYS_TOOLS = [
     { name: "Event Viewer", cmd: "eventvwr.msc", category: "Diagnostics", desc: "Review security audits, system logs, and application warnings." }
 ];
 
-
 window.loadDirectoryDirectory = loadDirectoryDirectory;
 
 // ==========================================
